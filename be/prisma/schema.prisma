@@ -1,0 +1,26 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TipeTransaksi {
+  masuk
+  keluar
+}
+
+model Transaksi {
+  id        Int           @id @default(autoincrement())
+  judul     String
+  jumlah    Int
+  tipe      TipeTransaksi
+  kategori  String
+  tanggal   String
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@map("transaksi")
+}
