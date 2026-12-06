@@ -1,10 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import api from './lib/api';
 import Header from './components/Header';
 import RingkasanSaldo from './components/RingkasanSaldo';
 import FormTransaksi from './components/FormTransaksi';
 import DaftarTransaksi from './components/DaftarTransaksi';
 import TipsKeuangan from './components/TipsKeuangan';
+import {
+  filterTransaksi,
+  hitungRingkasanSaldo,
+  validasiInputTransaksi,
+} from './utils/transaksiUtils';
+
+const BATAS_PER_HALAMAN = 5;
 
 function App() {
   const [token, setToken] = useState(localStorage.getItem('token') || '');
@@ -19,11 +26,24 @@ function App() {
   const [tipe, setTipe] = useState('masuk');
   const [kategori, setKategori] = useState('Kas/Tunai');
 
+  const [kataKunci, setKataKunci] = useState('');
+  const [tipeFilter, setTipeFilter] = useState('semua');
+  const [jumlahTampil, setJumlahTampil] = useState(BATAS_PER_HALAMAN);
+
+  const ambilDataTransaksi = useCallback(async () => {
+    try {
+      const response = await api.get('/transaksi');
+      setDaftarTransaksi(response.data);
+    } catch (error) {
+      console.error('Gagal mengambil data transaksi:', error);
+    }
+  }, []);
+
   useEffect(() => {
     if (token) {
       ambilDataTransaksi();
     }
-  }, [token]);
+  }, [token, ambilDataTransaksi]);
 
   async function handleAuth(e) {
     e.preventDefault();
@@ -55,44 +75,42 @@ function App() {
     setDaftarTransaksi([]);
   }
 
-  async function ambilDataTransaksi() {
-    try {
-      const response = await api.get('/transaksi');
-      setDaftarTransaksi(response.data);
-    } catch (error) {
-      console.error('Gagal mengambil data transaksi:', error);
-    }
-  }
+  const handleTambah = useCallback(
+    async (e) => {
+      e.preventDefault();
+      const cek = validasiInputTransaksi(judul, jumlah);
+      if (!cek.valid) {
+        alert(cek.error);
+        return;
+      }
 
-  async function handleTambah(e) {
-    e.preventDefault();
-    if (judul === '' || jumlah === '') return;
+      try {
+        const response = await api.post('/transaksi', {
+          judul: judul.trim(),
+          jumlah: Number(jumlah),
+          tipe,
+          kategori,
+        });
 
-    try {
-      const response = await api.post('/transaksi', {
-        judul: judul,
-        jumlah: Number(jumlah),
-        tipe: tipe,
-        kategori: kategori,
-      });
+        setDaftarTransaksi((prev) => [response.data, ...prev]);
+        setJudul('');
+        setJumlah('');
+      } catch (error) {
+        const pesan = error.response?.data?.message || 'Gagal menambah transaksi';
+        alert(Array.isArray(pesan) ? pesan.join('\n') : pesan);
+      }
+    },
+    [judul, jumlah, tipe, kategori]
+  );
 
-      setDaftarTransaksi([response.data, ...daftarTransaksi]);
-      setJudul('');
-      setJumlah('');
-    } catch (error) {
-      const pesan = error.response?.data?.message || 'Gagal menambah transaksi';
-      alert(Array.isArray(pesan) ? pesan.join('\n') : pesan);
-    }
-  }
-
-  async function handleEditJudul(id, judulBaru) {
+  const handleEditJudul = useCallback(async (id, judulBaru) => {
     try {
       const response = await api.patch(`/transaksi/${id}`, {
         judul: judulBaru,
       });
 
-      setDaftarTransaksi(
-        daftarTransaksi.map((item) => (item.id === id ? response.data : item))
+      setDaftarTransaksi((prev) =>
+        prev.map((item) => (item.id === id ? response.data : item))
       );
       return true;
     } catch (error) {
@@ -100,39 +118,51 @@ function App() {
       alert(Array.isArray(pesan) ? pesan.join('\n') : pesan);
       return false;
     }
-  }
+  }, []);
 
-  async function handleHapus(id) {
+  const handleHapus = useCallback(async (id) => {
     try {
       await api.delete(`/transaksi/${id}`);
-      setDaftarTransaksi(daftarTransaksi.filter((item) => item.id !== id));
+      setDaftarTransaksi((prev) => prev.filter((item) => item.id !== id));
     } catch (error) {
       const pesan = error.response?.data?.message || 'Gagal menghapus transaksi';
       alert(Array.isArray(pesan) ? pesan.join('\n') : pesan);
     }
-  }
+  }, []);
+
+  const { totalMasuk, totalKeluar, totalSaldo } = useMemo(
+    () => hitungRingkasanSaldo(daftarTransaksi),
+    [daftarTransaksi]
+  );
+
+  const transaksiTersaring = useMemo(
+    () => filterTransaksi(daftarTransaksi, kataKunci, tipeFilter),
+    [daftarTransaksi, kataKunci, tipeFilter]
+  );
+
+  const transaksiTampil = useMemo(
+    () => transaksiTersaring.slice(0, jumlahTampil),
+    [transaksiTersaring, jumlahTampil]
+  );
 
   if (!token) {
     return (
-      <div style={{ padding: '20px', maxWidth: '400px', margin: '40px auto', fontFamily: 'sans-serif', border: '1px solid #ccc', borderRadius: '8px' }}>
+      <div className="auth-container">
         <Header />
         <h3>{modeRegister ? 'Daftar Akun Baru' : 'Masuk ke TauKas'}</h3>
         <form onSubmit={handleAuth}>
-          <div style={{ marginBottom: '10px' }}>
+          <div className="form-group">
             <label>Email:</label>
-            <br />
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
               placeholder="contoh@email.com"
-              style={{ width: '100%', padding: '8px', boxSizing: 'border-box' }}
             />
           </div>
-          <div style={{ marginBottom: '15px' }}>
+          <div className="form-group">
             <label>Password (minimal 8 karakter):</label>
-            <br />
             <input
               type="password"
               value={password}
@@ -140,19 +170,18 @@ function App() {
               required
               minLength={8}
               placeholder="Masukkan password"
-              style={{ width: '100%', padding: '8px', boxSizing: 'border-box' }}
             />
           </div>
-          <button type="submit" style={{ width: '100%', padding: '10px', cursor: 'pointer' }}>
+          <button type="submit" className="btn-full">
             {modeRegister ? 'Register' : 'Login'}
           </button>
         </form>
-        <p style={{ marginTop: '15px', textAlign: 'center' }}>
+        <p style={{ marginTop: '16px', textAlign: 'center', fontSize: '0.9rem' }}>
           {modeRegister ? 'Sudah punya akun?' : 'Belum punya akun?'}{' '}
           <button
             type="button"
             onClick={() => setModeRegister(!modeRegister)}
-            style={{ background: 'none', border: 'none', color: 'blue', textDecoration: 'underline', cursor: 'pointer' }}
+            className="btn-link"
           >
             {modeRegister ? 'Login di sini' : 'Register di sini'}
           </button>
@@ -161,24 +190,15 @@ function App() {
     );
   }
 
-  let totalMasuk = 0;
-  let totalKeluar = 0;
-
-  daftarTransaksi.forEach((item) => {
-    if (item.tipe === 'masuk') {
-      totalMasuk += item.jumlah;
-    } else {
-      totalKeluar += item.jumlah;
-    }
-  });
-
-  let totalSaldo = totalMasuk - totalKeluar;
-
   return (
-    <div style={{ padding: '20px', maxWidth: '500px', margin: 'auto', fontFamily: 'sans-serif' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', borderBottom: '1px solid #eee', paddingBottom: '8px' }}>
-        <small>Login sebagai: <strong>{userEmail}</strong></small>
-        <button onClick={handleLogout}>Logout</button>
+    <div className="app-container">
+      <div className="top-bar">
+        <span>
+          Login sebagai: <strong>{userEmail}</strong>
+        </span>
+        <button onClick={handleLogout} className="btn-logout">
+          Logout
+        </button>
       </div>
       <Header />
       <RingkasanSaldo
@@ -197,11 +217,46 @@ function App() {
         setKategori={setKategori}
         onTambah={handleTambah}
       />
+
+      <div className="filter-bar">
+        <input
+          type="text"
+          placeholder="Cari judul atau kategori..."
+          value={kataKunci}
+          onChange={(e) => {
+            setKataKunci(e.target.value);
+            setJumlahTampil(BATAS_PER_HALAMAN);
+          }}
+        />
+        <select
+          value={tipeFilter}
+          onChange={(e) => {
+            setTipeFilter(e.target.value);
+            setJumlahTampil(BATAS_PER_HALAMAN);
+          }}
+        >
+          <option value="semua">Semua</option>
+          <option value="masuk">Pemasukan</option>
+          <option value="keluar">Pengeluaran</option>
+        </select>
+      </div>
+
       <DaftarTransaksi
-        daftar={daftarTransaksi}
+        daftar={transaksiTampil}
         onEditJudul={handleEditJudul}
         onHapus={handleHapus}
       />
+
+      {transaksiTersaring.length > jumlahTampil && (
+        <button
+          type="button"
+          onClick={() => setJumlahTampil((prev) => prev + BATAS_PER_HALAMAN)}
+          className="btn-load-more"
+        >
+          Muat Lebih Banyak ({transaksiTersaring.length - jumlahTampil} tersisa)
+        </button>
+      )}
+
       <TipsKeuangan />
     </div>
   );
