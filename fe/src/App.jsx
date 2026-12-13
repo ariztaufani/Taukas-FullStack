@@ -5,6 +5,7 @@ import RingkasanSaldo from './components/RingkasanSaldo';
 import FormTransaksi from './components/FormTransaksi';
 import DaftarTransaksi from './components/DaftarTransaksi';
 import TipsKeuangan from './components/TipsKeuangan';
+import AiTransaksiComposer from './components/AiTransaksiComposer';
 import {
   filterTransaksi,
   hitungRingkasanSaldo,
@@ -102,6 +103,13 @@ function App() {
     },
     [judul, jumlah, tipe, kategori]
   );
+
+  const handleAiDraft = useCallback((draft) => {
+  setJudul(draft.judul || '');
+  setJumlah(draft.jumlah > 0 ? String(draft.jumlah) : '');
+  setTipe(draft.tipe || 'keluar');
+  setKategori(draft.kategori || 'Kas/Tunai');
+}, []);
 
   const handleEditJudul = useCallback(async (id, judulBaru) => {
     try {
@@ -206,6 +214,7 @@ function App() {
         totalKeluar={totalKeluar}
         totalSaldo={totalSaldo}
       />
+      <AiTransaksiComposer onParsed={handleAiDraft} />
       <FormTransaksi
         judul={judul}
         setJudul={setJudul}
