@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatRupiah } from '../utils/transaksiUtils';
 
 function KartuTransaksi(props) {
   const [sedangEdit, setSedangEdit] = useState(false);
@@ -34,7 +35,7 @@ function KartuTransaksi(props) {
       </div>
       <div style={{ marginTop: '5px' }}>
         <span style={{ color: props.tipe === 'masuk' ? 'green' : 'red', fontWeight: 'bold' }}>
-          {props.tipe === 'masuk' ? '+' : '-'} Rp {props.jumlah}
+          {props.tipe === 'masuk' ? '+' : '-'} Rp {formatRupiah(props.jumlah)}
         </span>
 
         {sedangEdit ? (

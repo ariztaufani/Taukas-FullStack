@@ -53,3 +53,11 @@ export function filterTransaksi(daftarTransaksi, kataKunci = '', tipeFilter = 's
     return cocokTipe && cocokKata;
   });
 }
+
+export function formatRupiah(angka) {
+  const nominal = Number(angka);
+  if (!Number.isFinite(nominal)) {
+    return '0';
+  }
+  return nominal.toLocaleString('id-ID');
+}

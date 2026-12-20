@@ -105,11 +105,11 @@ function App() {
   );
 
   const handleAiDraft = useCallback((draft) => {
-  setJudul(draft.judul || '');
-  setJumlah(draft.jumlah > 0 ? String(draft.jumlah) : '');
-  setTipe(draft.tipe || 'keluar');
-  setKategori(draft.kategori || 'Kas/Tunai');
-}, []);
+    setJudul(draft.judul || '');
+    setJumlah(draft.jumlah > 0 ? String(draft.jumlah) : '');
+    setTipe(draft.tipe || 'keluar');
+    setKategori(draft.kategori || 'Kas/Tunai');
+  }, []);
 
   const handleEditJudul = useCallback(async (id, judulBaru) => {
     try {
@@ -155,118 +155,145 @@ function App() {
 
   if (!token) {
     return (
-      <div className="auth-container">
-        <Header />
-        <h3>{modeRegister ? 'Daftar Akun Baru' : 'Masuk ke TauKas'}</h3>
-        <form onSubmit={handleAuth}>
-          <div className="form-group">
-            <label>Email:</label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              placeholder="contoh@email.com"
-            />
-          </div>
-          <div className="form-group">
-            <label>Password (minimal 8 karakter):</label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={8}
-              placeholder="Masukkan password"
-            />
-          </div>
-          <button type="submit" className="btn-full">
-            {modeRegister ? 'Register' : 'Login'}
-          </button>
-        </form>
-        <p style={{ marginTop: '16px', textAlign: 'center', fontSize: '0.9rem' }}>
-          {modeRegister ? 'Sudah punya akun?' : 'Belum punya akun?'}{' '}
-          <button
-            type="button"
-            onClick={() => setModeRegister(!modeRegister)}
-            className="btn-link"
-          >
-            {modeRegister ? 'Login di sini' : 'Register di sini'}
-          </button>
-        </p>
+      <div className="auth-wrapper">
+        <div className="auth-container">
+          <Header />
+          <h3 className="auth-title">
+            {modeRegister ? 'Daftar Akun Baru' : 'Masuk ke TauKas'}
+          </h3>
+          <form onSubmit={handleAuth}>
+            <div className="form-group">
+              <label>Email</label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+                placeholder="contoh@email.com"
+              />
+            </div>
+            <div className="form-group">
+              <label>Password (minimal 8 karakter)</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                minLength={8}
+                placeholder="Masukkan password"
+              />
+            </div>
+            <button type="submit" className="btn-full">
+              {modeRegister ? 'Register' : 'Login'}
+            </button>
+          </form>
+          <p className="auth-switch">
+            {modeRegister ? 'Sudah punya akun?' : 'Belum punya akun?'}{' '}
+            <button
+              type="button"
+              onClick={() => setModeRegister(!modeRegister)}
+              className="btn-link"
+            >
+              {modeRegister ? 'Login di sini' : 'Register di sini'}
+            </button>
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="app-container">
-      <div className="top-bar">
-        <span>
-          Login sebagai: <strong>{userEmail}</strong>
-        </span>
-        <button onClick={handleLogout} className="btn-logout">
-          Logout
-        </button>
-      </div>
-      <Header />
-      <RingkasanSaldo
-        totalMasuk={totalMasuk}
-        totalKeluar={totalKeluar}
-        totalSaldo={totalSaldo}
-      />
-      <AiTransaksiComposer onParsed={handleAiDraft} />
-      <FormTransaksi
-        judul={judul}
-        setJudul={setJudul}
-        jumlah={jumlah}
-        setJumlah={setJumlah}
-        tipe={tipe}
-        setTipe={setTipe}
-        kategori={kategori}
-        setKategori={setKategori}
-        onTambah={handleTambah}
-      />
+    <div className="page-shell">
+      <nav className="navbar">
+        <div className="navbar-inner">
+          <div className="navbar-brand">
+            <Header />
+          </div>
+          <div className="navbar-user">
+            <span className="user-badge">{userEmail}</span>
+            <button onClick={handleLogout} className="btn-logout">
+              Logout
+            </button>
+          </div>
+        </div>
+      </nav>
 
-      <div className="filter-bar">
-        <input
-          type="text"
-          placeholder="Cari judul atau kategori..."
-          value={kataKunci}
-          onChange={(e) => {
-            setKataKunci(e.target.value);
-            setJumlahTampil(BATAS_PER_HALAMAN);
-          }}
-        />
-        <select
-          value={tipeFilter}
-          onChange={(e) => {
-            setTipeFilter(e.target.value);
-            setJumlahTampil(BATAS_PER_HALAMAN);
-          }}
-        >
-          <option value="semua">Semua</option>
-          <option value="masuk">Pemasukan</option>
-          <option value="keluar">Pengeluaran</option>
-        </select>
-      </div>
+      <main className="app-container">
+        <section className="summary-section">
+          <RingkasanSaldo
+            totalMasuk={totalMasuk}
+            totalKeluar={totalKeluar}
+            totalSaldo={totalSaldo}
+          />
+        </section>
 
-      <DaftarTransaksi
-        daftar={transaksiTampil}
-        onEditJudul={handleEditJudul}
-        onHapus={handleHapus}
-      />
+        <div className="dashboard-grid">
+          <div className="dashboard-left">
+            <section className="panel-card">
+              <AiTransaksiComposer onParsed={handleAiDraft} />
+              <div className="section-divider" />
+              <FormTransaksi
+                judul={judul}
+                setJudul={setJudul}
+                jumlah={jumlah}
+                setJumlah={setJumlah}
+                tipe={tipe}
+                setTipe={setTipe}
+                kategori={kategori}
+                setKategori={setKategori}
+                onTambah={handleTambah}
+              />
+            </section>
+          </div>
 
-      {transaksiTersaring.length > jumlahTampil && (
-        <button
-          type="button"
-          onClick={() => setJumlahTampil((prev) => prev + BATAS_PER_HALAMAN)}
-          className="btn-load-more"
-        >
-          Muat Lebih Banyak ({transaksiTersaring.length - jumlahTampil} tersisa)
-        </button>
-      )}
+          <div className="dashboard-right">
+            <section className="panel-card">
+              <div className="filter-bar">
+                <input
+                  type="text"
+                  placeholder="Cari judul atau kategori..."
+                  value={kataKunci}
+                  onChange={(e) => {
+                    setKataKunci(e.target.value);
+                    setJumlahTampil(BATAS_PER_HALAMAN);
+                  }}
+                />
+                <select
+                  value={tipeFilter}
+                  onChange={(e) => {
+                    setTipeFilter(e.target.value);
+                    setJumlahTampil(BATAS_PER_HALAMAN);
+                  }}
+                >
+                  <option value="semua">Semua</option>
+                  <option value="masuk">Pemasukan</option>
+                  <option value="keluar">Pengeluaran</option>
+                </select>
+              </div>
 
-      <TipsKeuangan />
+              <DaftarTransaksi
+                daftar={transaksiTampil}
+                onEditJudul={handleEditJudul}
+                onHapus={handleHapus}
+              />
+
+              {transaksiTersaring.length > jumlahTampil && (
+                <button
+                  type="button"
+                  onClick={() => setJumlahTampil((prev) => prev + BATAS_PER_HALAMAN)}
+                  className="btn-load-more"
+                >
+                  Muat Lebih Banyak ({transaksiTersaring.length - jumlahTampil} tersisa)
+                </button>
+              )}
+            </section>
+
+            <section className="panel-card">
+              <TipsKeuangan />
+            </section>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }
